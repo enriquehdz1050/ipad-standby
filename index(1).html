@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>iPad StandBy</title>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    #bgA, #bgB, #overlay, #nightLayer {
+      position: fixed;
+      left: 0; top: 0; right: 0; bottom: 0;
+    }
+
+    #bgA, #bgB {
+      background-position: center center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      -webkit-transition: opacity 1.5s ease;
+      transition: opacity 1.5s ease;
+      -webkit-transform: scale(1.02);
+      transform: scale(1.02);
+    }
+
+    #bgA { opacity: 1; }
+    #bgB { opacity: 0; }
+
+    #overlay {
+      background:
+        -webkit-linear-gradient(top, rgba(0,0,0,.34), rgba(0,0,0,.08) 35%, rgba(0,0,0,.15) 60%, rgba(0,0,0,.52));
+      background:
+        linear-gradient(to bottom, rgba(0,0,0,.34), rgba(0,0,0,.08) 35%, rgba(0,0,0,.15) 60%, rgba(0,0,0,.52));
+      z-index: 1;
+    }
+
+    #nightLayer {
+      z-index: 2;
+      background: rgba(0,0,0,0);
+      pointer-events: none;
+      -webkit-transition: background .7s ease;
+      transition: background .7s ease;
+    }
+
+    body.night #nightLayer { background: rgba(0,0,0,.72); }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+    }
+
+    .glass {
+      background: rgba(22,22,24,.22);
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: 0 8px 32px rgba(0,0,0,.18);
+      border-radius: 26px;
+    }
+
+    #topBar {
+      position: absolute;
+      left: 4.5%;
+      right: 4.5%;
+      top: 4.2%;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-pack: justify;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-box-align: start;
+      -webkit-align-items: flex-start;
+      align-items: flex-start;
+    }
+
+    #hello {
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: .1px;
+      text-shadow: 0 2px 12px rgba(0,0,0,.35);
+    }
+
+    #weatherMini {
+      margin-top: 7px;
+      font-size: 15px;
+      opacity: .8;
+      text-shadow: 0 2px 10px rgba(0,0,0,.35);
+    }
+
+    #weatherCard {
+      min-width: 220px;
+      padding: 13px 16px;
+      text-align: right;
+    }
+
+    #weatherTop {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-pack: end;
+      -webkit-justify-content: flex-end;
+      justify-content: flex-end;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    #weatherIcon {
+      font-size: 34px;
+      line-height: 1;
+      margin-right: 9px;
+    }
+
+    #weatherTemp {
+      font-size: 34px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    #weatherDesc {
+      margin-top: 6px;
+      font-size: 13px;
+      opacity: .8;
+    }
+
+    #main {
+      position: absolute;
+      left: 4.5%;
+      right: 4.5%;
+      top: 19%;
+      bottom: 16%;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      gap: 18px;
+    }
+
+    #clockPanel {
+      width: 64%;
+      height: 100%;
+      padding: 28px 34px;
+      position: relative;
+      text-align: center;
+    }
+
+    #clockInner {
+      position: absolute;
+      left: 0; right: 0;
+      top: 46%;
+      -webkit-transform: translateY(-50%);
+      transform: translateY(-50%);
+    }
+
+    #time {
+      font-size: 116px;
+      line-height: .95;
+      font-weight: 200;
+      letter-spacing: -5px;
+      white-space: nowrap;
+      text-shadow: 0 4px 24px rgba(0,0,0,.24);
+    }
+
+    #ampm {
+      font-size: 20px;
+      letter-spacing: .5px;
+      margin-left: 9px;
+      opacity: .65;
+      vertical-align: 20px;
+    }
+
+    #seconds {
+      font-size: 29px;
+      letter-spacing: 0;
+      opacity: .56;
+      margin-left: 7px;
+      vertical-align: top;
+    }
+
+    #date {
+      margin-top: 21px;
+      font-size: 27px;
+      font-weight: 500;
+    }
+
+    #quote {
+      margin: 18px auto 0;
+      max-width: 72%;
+      font-size: 14px;
+      line-height: 1.45;
+      opacity: .72;
+    }
+
+    #sidePanel {
+      width: 36%;
+      height: 100%;
+      padding: 22px 22px;
+    }
+
+    #calendarTitle {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      text-transform: capitalize;
+    }
+
+    #calendar {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+    }
+
+    #calendar th {
+      font-weight: 500;
+      opacity: .55;
+      padding-bottom: 8px;
+    }
+
+    #calendar td {
+      text-align: center;
+      height: 29px;
+      opacity: .78;
+      border-radius: 50%;
+    }
+
+    #calendar td.today {
+      background: rgba(255,255,255,.95);
+      color: #111;
+      font-weight: 700;
+      opacity: 1;
+    }
+
+    #calendar td.dim { opacity: .22; }
+
+    #photoLabel {
+      margin-top: 18px;
+      padding-top: 15px;
+      border-top: 1px solid rgba(255,255,255,.12);
+      font-size: 12px;
+      opacity: .52;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+    }
+
+    #photoCaption {
+      margin-top: 7px;
+      font-size: 14px;
+      line-height: 1.4;
+      opacity: .83;
+    }
+
+    #bottomBar {
+      position: absolute;
+      left: 4.5%;
+      right: 4.5%;
+      bottom: 4.2%;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-pack: justify;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      font-size: 12px;
+      opacity: .64;
+      text-shadow: 0 2px 10px rgba(0,0,0,.4);
+    }
+
+    #dots span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 6px;
+      margin-left: 5px;
+      background: rgba(255,255,255,.32);
+    }
+    #dots span.active { background: rgba(255,255,255,.95); }
+
+    #gear {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 10;
+      width: 44px;
+      height: 44px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(10,10,12,.38);
+      color: #fff;
+      font-size: 20px;
+      line-height: 42px;
+      text-align: center;
+    }
+
+    #shade {
+      display: none;
+      position: fixed;
+      z-index: 20;
+      left: 0; top: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,.5);
+    }
+
+    #settings {
+      display: none;
+      position: fixed;
+      z-index: 21;
+      left: 50%;
+      top: 50%;
+      width: 88%;
+      max-width: 620px;
+      max-height: 88%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      -webkit-transform: translate(-50%,-50%);
+      transform: translate(-50%,-50%);
+      background: rgba(18,18,21,.98);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 20px 80px rgba(0,0,0,.6);
+    }
+
+    #settings h2 { margin: 0 0 6px; font-size: 24px; }
+    #settings .sub { margin: 0 0 18px; font-size: 13px; opacity: .62; line-height: 1.45; }
+
+    .row { margin: 14px 0; }
+    .row label { display: block; margin-bottom: 7px; font-size: 13px; opacity: .78; }
+
+    input, select, textarea, button {
+      width: 100%;
+      font: inherit;
+      color: #fff;
+      background: #27272d;
+      border: 1px solid #44444b;
+      border-radius: 10px;
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    textarea { height: 86px; resize: none; }
+    button {
+      border: 0;
+      background: #f2f2f7;
+      color: #111;
+      font-weight: 700;
+      margin-top: 7px;
+    }
+    button.secondary {
+      background: #303037;
+      color: #fff;
+    }
+
+    .note {
+      margin-top: 6px;
+      font-size: 11px;
+      line-height: 1.4;
+      opacity: .52;
+    }
+
+    @media (max-width: 900px) {
+      #time { font-size: 92px; }
+      #main { top: 18%; bottom: 17%; }
+      #clockPanel { width: 61%; }
+      #sidePanel { width: 39%; }
+    }
+
+    @media (orientation: portrait) {
+      #topBar { top: 3.5%; }
+      #main {
+        top: 15%;
+        bottom: 12%;
+        display: block;
+      }
+      #clockPanel, #sidePanel {
+        width: 100%;
+      }
+      #clockPanel {
+        height: 57%;
+      }
+      #sidePanel {
+        height: 41%;
+        margin-top: 12px;
+      }
+      #time { font-size: 88px; }
+      #weatherCard { min-width: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="bgA"></div>
+  <div id="bgB"></div>
+  <div id="overlay"></div>
+  <div id="nightLayer"></div>
+
+  <div id="app">
+    <div id="topBar">
+      <div>
+        <div id="hello">Buenos días</div>
+        <div id="weatherMini">Aguascalientes</div>
+      </div>
+
+      <div id="weatherCard" class="glass">
+        <div id="weatherTop">
+          <div id="weatherIcon">☀️</div>
+          <div id="weatherTemp">--°</div>
+        </div>
+        <div id="weatherDesc">Cargando clima…</div>
+      </div>
+    </div>
+
+    <div id="main">
+      <div id="clockPanel" class="glass">
+        <div id="clockInner">
+          <div id="time">
+            <span id="hm">10:40</span><span id="seconds">00</span><span id="ampm"></span>
+          </div>
+          <div id="date">Lunes, 17 de agosto</div>
+          <div id="quote">Un rincón tranquilo para dejar que tu iPad vuelva a ser útil.</div>
+        </div>
+      </div>
+
+      <div id="sidePanel" class="glass">
+        <div id="calendarTitle">Agosto 2026</div>
+        <table id="calendar">
+          <thead>
+            <tr>
+              <th>L</th><th>M</th><th>X</th><th>J</th><th>V</th><th>S</th><th>D</th>
+            </tr>
+          </thead>
+          <tbody id="calendarBody"></tbody>
+        </table>
+
+        <div id="photoLabel">Portarretratos</div>
+        <div id="photoCaption">Tus fotos cambian automáticamente en segundo plano.</div>
+      </div>
+    </div>
+
+    <div id="bottomBar">
+      <div>Añádela a la pantalla de inicio para usarla como una app.</div>
+      <div id="dots"></div>
+    </div>
+  </div>
+
+  <div id="gear">⚙</div>
+  <div id="shade"></div>
+
+  <div id="settings">
+    <h2>Personalizar StandBy</h2>
+    <p class="sub">Los cambios se guardan en este iPad. No necesitas instalar ninguna app.</p>
+
+    <div class="row">
+      <label>Formato de hora</label>
+      <select id="clockFormat">
+        <option value="24">24 horas</option>
+        <option value="12">12 horas</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>Mostrar segundos</label>
+      <select id="showSeconds">
+        <option value="yes">Sí</option>
+        <option value="no">No</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>Frase bajo el reloj</label>
+      <input id="quoteInput" type="text">
+    </div>
+
+    <div class="row">
+      <label>Cambiar fotografía cada</label>
+      <select id="photoMinutes">
+        <option value="1">1 minuto</option>
+        <option value="5">5 minutos</option>
+        <option value="10">10 minutos</option>
+        <option value="30">30 minutos</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>URLs de tus fotos (una por línea)</label>
+      <textarea id="photos"></textarea>
+      <div class="note">Usa enlaces directos HTTPS a imágenes JPG/PNG. Si lo dejas vacío, se usan imágenes de muestra.</div>
+    </div>
+
+    <div class="row">
+      <label>Texto del portarretratos</label>
+      <input id="photoCaptionInput" type="text">
+    </div>
+
+    <div class="row">
+      <label>Modo nocturno desde</label>
+      <select id="nightStart">
+        <option value="21">21:00</option>
+        <option value="22">22:00</option>
+        <option value="23">23:00</option>
+        <option value="0">00:00</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>Modo nocturno hasta</label>
+      <select id="nightEnd">
+        <option value="5">05:00</option>
+        <option value="6">06:00</option>
+        <option value="7">07:00</option>
+        <option value="8">08:00</option>
+      </select>
+    </div>
+
+    <button id="save">Guardar cambios</button>
+    <button id="close" class="secondary">Cerrar</button>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var DEFAULT_PHOTOS = [
+    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1600&q=80",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1600&q=80",
+    "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1600&q=80",
+    "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1600&q=80"
+  ];
+
+  var DAYS = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+  var MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  var MONTHS_TITLE = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+  var settings = {
+    clockFormat: "24",
+    showSeconds: "yes",
+    quote: "Un rincón tranquilo para dejar que tu iPad vuelva a ser útil.",
+    photoMinutes: "5",
+    photos: DEFAULT_PHOTOS,
+    photoCaption: "Tus fotos cambian automáticamente en segundo plano.",
+    nightStart: "22",
+    nightEnd: "7"
+  };
+
+  var byId = function (id) { return document.getElementById(id); };
+  var pad = function (n) { return n < 10 ? "0" + n : String(n); };
+
+  function loadSettings() {
+    try {
+      var raw = localStorage.getItem("ipadStandbyV2");
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      var k;
+      for (k in settings) {
+        if (s[k] !== undefined) settings[k] = s[k];
+      }
+    } catch (e) {}
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem("ipadStandbyV2", JSON.stringify(settings));
+    } catch (e) {}
+  }
+
+  function updateClock() {
+    var now = new Date();
+    var h24 = now.getHours();
+    var h = h24;
+    var suffix = "";
+
+    if (settings.clockFormat === "12") {
+      suffix = h24 >= 12 ? "PM" : "AM";
+      h = h24 % 12;
+      if (h === 0) h = 12;
+    }
+
+    byId("hm").innerHTML = pad(h) + ":" + pad(now.getMinutes());
+    byId("seconds").innerHTML = pad(now.getSeconds());
+    byId("seconds").style.display = settings.showSeconds === "yes" ? "inline" : "none";
+    byId("ampm").innerHTML = suffix;
+    byId("ampm").style.display = settings.clockFormat === "12" ? "inline" : "none";
+
+    byId("date").innerHTML = DAYS[now.getDay()] + ", " + now.getDate() + " de " + MONTHS[now.getMonth()];
+
+    if (h24 < 12) byId("hello").innerHTML = "Buenos días";
+    else if (h24 < 19) byId("hello").innerHTML = "Buenas tardes";
+    else byId("hello").innerHTML = "Buenas noches";
+
+    updateNight(h24);
+  }
+
+  function updateNight(hour) {
+    var start = parseInt(settings.nightStart, 10);
+    var end = parseInt(settings.nightEnd, 10);
+    var active = start > end ? (hour >= start || hour < end) : (hour >= start && hour < end);
+    document.body.className = active ? "night" : "";
+  }
+
+  function buildCalendar() {
+    var now = new Date();
+    var year = now.getFullYear();
+    var month = now.getMonth();
+    var first = new Date(year, month, 1);
+    var startDay = first.getDay();
+    startDay = startDay === 0 ? 6 : startDay - 1;
+    var daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    byId("calendarTitle").innerHTML = MONTHS_TITLE[month] + " " + year;
+
+    var html = "";
+    var day = 1;
+    var row, col;
+
+    for (row = 0; row < 6; row++) {
+      html += "<tr>";
+      for (col = 0; col < 7; col++) {
+        var cell = row * 7 + col;
+        if (cell < startDay || day > daysInMonth) {
+          html += '<td class="dim"></td>';
+        } else {
+          var cls = day === now.getDate() ? ' class="today"' : "";
+          html += "<td" + cls + ">" + day + "</td>";
+          day++;
+        }
+      }
+      html += "</tr>";
+      if (day > daysInMonth) break;
+    }
+    byId("calendarBody").innerHTML = html;
+  }
+
+  function weatherInfo(code, isDay) {
+    code = parseInt(code, 10);
+    if (code === 0) return {icon: isDay ? "☀️" : "🌙", text: "Despejado"};
+    if (code === 1) return {icon: isDay ? "🌤️" : "🌙", text: "Mayormente despejado"};
+    if (code === 2) return {icon: "⛅", text: "Parcialmente nublado"};
+    if (code === 3) return {icon: "☁️", text: "Nublado"};
+    if (code === 45 || code === 48) return {icon: "🌫️", text: "Niebla"};
+    if (code === 51 || code === 53 || code === 55) return {icon: "🌦️", text: "Llovizna"};
+    if (code === 61 || code === 63 || code === 65) return {icon: "🌧️", text: "Lluvia"};
+    if (code === 71 || code === 73 || code === 75 || code === 77) return {icon: "🌨️", text: "Nieve"};
+    if (code === 80 || code === 81 || code === 82) return {icon: "🌦️", text: "Chubascos"};
+    if (code === 95 || code === 96 || code === 99) return {icon: "⛈️", text: "Tormenta"};
+    return {icon: "🌤️", text: "Clima actual"};
+  }
+
+  function loadWeather() {
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=21.8853&longitude=-102.2916&current=temperature_2m,apparent_temperature,weather_code,is_day&temperature_unit=celsius&timezone=America%2FMexico_City";
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", url, true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            var data = JSON.parse(xhr.responseText);
+            var c = data.current;
+            if (!c) return weatherFallback();
+            var info = weatherInfo(c.weather_code, c.is_day === 1);
+            byId("weatherIcon").innerHTML = info.icon;
+            byId("weatherTemp").innerHTML = Math.round(c.temperature_2m) + "°";
+            byId("weatherDesc").innerHTML = info.text + " · Sensación " + Math.round(c.apparent_temperature) + "°";
+            byId("weatherMini").innerHTML = "Aguascalientes · " + info.text;
+          } catch (e) { weatherFallback(); }
+        } else weatherFallback();
+      };
+      xhr.send(null);
+    } catch (e) { weatherFallback(); }
+  }
+
+  function weatherFallback() {
+    byId("weatherIcon").innerHTML = "🌤️";
+    byId("weatherTemp").innerHTML = "--°";
+    byId("weatherDesc").innerHTML = "Sin conexión al clima";
+    byId("weatherMini").innerHTML = "Aguascalientes";
+  }
+
+  var photoIndex = 0;
+  var front = "A";
+  var photoTimer = null;
+
+  function updateDots() {
+    var html = "";
+    var i;
+    for (i = 0; i < settings.photos.length; i++) {
+      html += '<span' + (i === (photoIndex % settings.photos.length) ? ' class="active"' : '') + '></span>';
+    }
+    byId("dots").innerHTML = html;
+  }
+
+  function showPhoto(index, instant) {
+    if (!settings.photos || !settings.photos.length) return;
+    var url = settings.photos[index % settings.photos.length];
+    var incoming = front === "A" ? byId("bgB") : byId("bgA");
+    var outgoing = front === "A" ? byId("bgA") : byId("bgB");
+
+    incoming.style.backgroundImage = 'url("' + url.replace(/"/g,"") + '")';
+
+    if (instant) {
+      incoming.style.opacity = "1";
+      outgoing.style.opacity = "0";
+    } else {
+      setTimeout(function () {
+        incoming.style.opacity = "1";
+        outgoing.style.opacity = "0";
+      }, 120);
+    }
+
+    front = front === "A" ? "B" : "A";
+    updateDots();
+  }
+
+  function startPhotos() {
+    if (photoTimer) clearInterval(photoTimer);
+    if (!settings.photos || !settings.photos.length) settings.photos = DEFAULT_PHOTOS;
+    photoIndex = 0;
+    showPhoto(photoIndex, true);
+    var mins = parseInt(settings.photoMinutes, 10) || 5;
+    photoTimer = setInterval(function () {
+      photoIndex = (photoIndex + 1) % settings.photos.length;
+      showPhoto(photoIndex, false);
+    }, mins * 60 * 1000);
+  }
+
+  function applyTextSettings() {
+    byId("quote").innerHTML = settings.quote;
+    byId("photoCaption").innerHTML = settings.photoCaption;
+  }
+
+  function openSettings() {
+    byId("clockFormat").value = settings.clockFormat;
+    byId("showSeconds").value = settings.showSeconds;
+    byId("quoteInput").value = settings.quote;
+    byId("photoMinutes").value = settings.photoMinutes;
+    byId("photos").value = settings.photos.join("\n");
+    byId("photoCaptionInput").value = settings.photoCaption;
+    byId("nightStart").value = settings.nightStart;
+    byId("nightEnd").value = settings.nightEnd;
+    byId("shade").style.display = "block";
+    byId("settings").style.display = "block";
+  }
+
+  function closeSettings() {
+    byId("shade").style.display = "none";
+    byId("settings").style.display = "none";
+  }
+
+  function saveFromSettings() {
+    var lines = byId("photos").value.split("\n");
+    var cleaned = [];
+    var i;
+    for (i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/^\s+|\s+$/g, "");
+      if (line) cleaned.push(line);
+    }
+
+    settings.clockFormat = byId("clockFormat").value;
+    settings.showSeconds = byId("showSeconds").value;
+    settings.quote = byId("quoteInput").value || "";
+    settings.photoMinutes = byId("photoMinutes").value;
+    settings.photos = cleaned.length ? cleaned : DEFAULT_PHOTOS;
+    settings.photoCaption = byId("photoCaptionInput").value || "";
+    settings.nightStart = byId("nightStart").value;
+    settings.nightEnd = byId("nightEnd").value;
+
+    saveSettings();
+    applyTextSettings();
+    updateClock();
+    startPhotos();
+    closeSettings();
+  }
+
+  byId("gear").onclick = openSettings;
+  byId("close").onclick = closeSettings;
+  byId("save").onclick = saveFromSettings;
+  byId("shade").onclick = closeSettings;
+
+  loadSettings();
+  applyTextSettings();
+  updateClock();
+  buildCalendar();
+  startPhotos();
+  loadWeather();
+
+  setInterval(updateClock, 1000);
+  setInterval(loadWeather, 20 * 60 * 1000);
+  setInterval(buildCalendar, 60 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
